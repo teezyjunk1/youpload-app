@@ -1,0 +1,363 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    accent-color: #FFE566;
+    --font: 'DM Sans', 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+    scrollbar-color: #94948F #000000;
+  }
+
+  * {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html {
+    scrollbar-gutter: stable;
+    scroll-behavior: auto;
+  }
+
+  body {
+    background-color: #000000;
+    color: #FFFFFF;
+    font-family: var(--font);
+    min-height: 100vh;
+    overflow-x: clip;
+    letter-spacing: -0.01em;
+  }
+
+  #root {
+    position: relative;
+    z-index: 1;
+    isolation: isolate;
+  }
+
+  ::selection {
+    background-color: #FFE566;
+    color: #000000;
+  }
+
+  :focus-visible {
+    outline: 2px solid #FFE566;
+    outline-offset: 2px;
+  }
+
+  select {
+    -webkit-appearance: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%23FFFFFF' viewBox='0 0 16 16'%3E%3Cpath d='M4.646 5.646a.5.5 0 0 1 .708 0L8 8.293l2.646-2.647a.5.5 0 0 1 .708.708l-3 3a.5.5 0 0 1-.708 0l-3-3a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    padding-right: 2.5rem;
+  }
+}
+
+/* Page entrance, see ui/Reveal.tsx. Timing matches ENTER in ui/motion.ts. */
+.reveal {
+  animation: reveal 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.reveal.reveal-wait {
+  animation: none;
+  opacity: 0;
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    animation-name: fadeIn;
+  }
+}
+.perf-lite .reveal {
+  animation-name: fadeIn;
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.25s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tickerLeft {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes tickerRight {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes spinSlow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-ticker-left {
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: tickerLeft 35s linear infinite;
+  }
+}
+
+.animate-ticker-right {
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: tickerRight 35s linear infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ticker-left,
+  .animate-ticker-right {
+    animation: none;
+  }
+}
+
+/* Weak hardware or reduced motion (see utils/perfMode.ts): drop endless decoration and blur. */
+.perf-lite .animate-ticker-left,
+.perf-lite .animate-ticker-right,
+.perf-lite .animate-spin-slow,
+.perf-lite .animate-pulse-subtle,
+.perf-lite .animate-ping,
+.perf-lite .animate-bounce {
+  animation: none !important;
+}
+
+.perf-lite .animate-ticker-left,
+.perf-lite .animate-ticker-right {
+  will-change: auto;
+}
+
+.perf-lite *,
+.perf-lite *::before,
+.perf-lite *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+@media (forced-colors: active) {
+  .btn-lift,
+  .studio-card {
+    border: 1px solid CanvasText;
+  }
+}
+
+@layer utilities {
+  /* Long lists: let the browser skip layout/paint of off-screen rows (cheap virtualization). */
+  .cv-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 120px;
+  }
+
+  .content-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: 1px 400px;
+  }
+
+  /*
+   * Primary actions sit flat and only pick up depth when pointed at: the button lifts
+   * up-left and uncovers a flat colored layer. The ::after covers the strip the button
+   * vacates, so a pointer resting on its edge does not flicker between states.
+   */
+  .btn-lift {
+    --lift: 3px;
+    contain: layout;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+  }
+  .btn-lift:hover:not(:disabled) {
+    transform: translate(calc(-1 * var(--lift)), calc(-1 * var(--lift)));
+    box-shadow: var(--lift) var(--lift) 0 0 #8CC8FF;
+  }
+  .btn-lift:hover:not(:disabled)::after {
+    content: '';
+    position: absolute;
+    inset: 0 calc(-1 * var(--lift) - 1px) calc(-1 * var(--lift) - 1px) 0;
+    z-index: -1;
+  }
+  .btn-lift:active:not(:disabled) {
+    transform: none;
+    box-shadow: none;
+  }
+
+  /* The one main action of a marketing page: two layers instead of one. */
+  .btn-lift-lg {
+    --lift: 8px;
+  }
+  .btn-lift-lg:hover:not(:disabled) {
+    box-shadow: 4px 4px 0 0 #FFFFFF, 8px 8px 0 0 #8CC8FF;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn-lift:hover:not(:disabled) {
+      transform: none;
+      box-shadow: none;
+    }
+  }
+
+  .studio-card {
+    @apply bg-surface border border-line rounded-card transition-colors duration-150;
+  }
+
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #94948F transparent;
+    overscroll-behavior: contain;
+  }
+
+  @supports not (scrollbar-color: auto) {
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #000000;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #94948F;
+      border-radius: 999px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #FFE566;
+    }
+  }
+}
+
+/* Studio menu rail (shared StudioRail): folds to a column of icons. */
+.rail {
+  transition: width 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  contain: layout;
+}
+/* The shadow fades in at full size: animating its blur makes the GPU build a new shader for every radius. */
+.rail::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: 0 16px 50px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+.rail[data-open='true']::before {
+  opacity: 1;
+}
+.rail .rail-label {
+  transition: opacity 0.14s ease 0.03s, translate 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.rail[data-open='false'] .rail-label {
+  opacity: 0;
+  translate: -8px 0;
+  transition-duration: 0.09s, 0.22s;
+  transition-delay: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail,
+  .rail::before,
+  .rail .rail-label {
+    transition: none;
+  }
+}
+
+/* Records on the landing page drift slowly. Transform only, so the compositor does all the work. */
+.vinyl {
+  animation: drift 7s ease-in-out infinite alternate;
+}
+.vinyl:nth-of-type(2n) {
+  animation-duration: 9s;
+  animation-delay: -4s;
+}
+.vinyl:nth-of-type(3n) {
+  animation-duration: 11s;
+  animation-delay: -6s;
+}
+@keyframes drift {
+  from {
+    transform: translateY(-8px) rotate(-2deg);
+  }
+  to {
+    transform: translateY(10px) rotate(3deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vinyl {
+    animation: none;
+  }
+}
+.perf-lite .vinyl {
+  animation: none;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Range slider (landing page time calculator) */
+.yp-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(to right, #FFE566 0 var(--fill, 0%), #000000 var(--fill, 0%) 100%);
+}
+.yp-range:focus-visible {
+  outline: 2px solid #FFE566;
+  outline-offset: 8px;
+}
+.yp-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #FFFFFF;
+}
+.yp-range::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 999px;
+  background: #FFFFFF;
+}
+
+/* Notices in the corner sit above a page's action bar, never on its buttons. */
+body:has([data-action-bar]) .toast-corner {
+  bottom: 6rem;
+}
+@media (max-width: 639px) {
+  body:has([data-action-bar]) .toast-corner {
+    bottom: 8.5rem;
+  }
+}
